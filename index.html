@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>FCP 브이로그 편집 도우미</title>
+<meta name="claude:search" content="파이널컷 프로(Final Cut Pro)로 브이로그를 편집할 때 쓰는 체크리스트 앱입니다. 대사·토크형과 무대사·자막 중심형 두 모드의 8단계 체크리스트, 줌·자막·오디오 세팅값 카드, 단축키 검색, 무료 플러그인 링크, 프로젝트별 메모와 JSON 백업을 제공합니다. 어두운 헤더와 진행도 게이지가 있는 카드형 프로덕션 툴 화면입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121316">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FCP 브이로그">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#ffffff;--surface:#f4f4f2;--card:#ffffff;--line:#e3e3df;--ink:#17181b;--muted:#62656c;
+  --head:#121316;--head-ink:#f4f4f2;--head-muted:#a3a6ad;--head-line:#2a2c31;
+  --a:#e0412e;--a-soft:#fde9e6;--b:#0b877c;--b-soft:#dff4f1;--warn:#c62828;--yellow:#ffd60a;
+  --acc:var(--a);--acc-soft:var(--a-soft);
+  --r:14px;--shadow:0 1px 2px rgba(0,0,0,.05);
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0e0f11;--surface:#16171a;--card:#1a1b1f;--line:#2b2d32;--ink:#f1f1ef;--muted:#9c9fa6;
+  --a:#ff6a5c;--a-soft:#3a1c19;--b:#2cc7b8;--b-soft:#123230;--warn:#ff6b6b;--shadow:none;
+}}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#0e0f11;--surface:#16171a;--card:#1a1b1f;--line:#2b2d32;--ink:#f1f1ef;--muted:#9c9fa6;
+  --a:#ff6a5c;--a-soft:#3a1c19;--b:#2cc7b8;--b-soft:#123230;--warn:#ff6b6b;--shadow:none}
+:root[data-theme=light]{color-scheme:light}
+body[data-mode=B]{--acc:var(--b);--acc-soft:var(--b-soft)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:180px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.55 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + var(--sab))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code,kbd{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86em}
+a{color:var(--acc)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar))}
+
+/* ===== header ===== */
+.top{position:sticky;top:0;z-index:20;background:var(--head);color:var(--head-ink);padding-top:var(--sat);border-bottom:1px solid var(--head-line)}
+.row1{display:flex;align-items:center;gap:10px;padding-top:10px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.brand img{width:28px;height:28px;border-radius:7px}
+.brand span{display:none}
+.proj-btn{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--head-line);background:#1c1d21;color:var(--head-ink);text-align:left}
+.proj-btn b{flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-btn small{color:var(--head-muted);font-size:13px;white-space:nowrap}
+.proj-btn svg{flex:none;opacity:.7}
+.row2{display:flex;align-items:center;gap:12px;padding:10px 0 4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#1c1d21;border:1px solid var(--head-line);border-radius:12px;flex:1}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--head-muted);font-weight:600;font-size:14px;line-height:1.2;padding:4px 8px}
+.seg button small{display:block;font-weight:500;font-size:12px;opacity:.8}
+.seg button[aria-pressed=true]{color:#fff}
+.seg button[data-m=A][aria-pressed=true]{background:#e0412e}
+.seg button[data-m=B][aria-pressed=true]{background:#0b877c}
+.gauge{padding:6px 0 12px}
+.gauge-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--head-muted);margin-bottom:6px}
+.gauge-top b{color:var(--head-ink);font-size:20px;font-weight:750;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:99px;background:#2a2c31;overflow:hidden;display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.bar i{background:#34363c}
+.bar i.on{background:var(--acc)}
+body[data-mode=A] .bar i.on{background:#ff6a5c}
+body[data-mode=B] .bar i.on{background:#2cc7b8}
+
+/* ===== tabs ===== */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);
+  background:var(--card);border-top:1px solid var(--line);padding:4px max(6px,var(--sal)) calc(4px + var(--sab)) max(6px,var(--sar))}
+.tabs button{min-height:56px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-selected=true]{color:var(--acc)}
+
+/* ===== main ===== */
+main{padding-top:18px;padding-bottom:28px}
+.view{display:none}
+.view.on{display:block}
+h2{font-size:24px;line-height:1.15;margin:4px 0 4px;letter-spacing:-.02em}
+h3{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
+.lead{color:var(--muted);margin:0 0 16px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.stack>*+*{margin-top:14px}
+.btn{min-height:44px;padding:10px 16px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.danger{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.btn.danger.fill{background:var(--warn);border-color:var(--warn);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-block;padding:2px 8px;border-radius:7px;background:var(--acc-soft);color:var(--acc);font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* checklist */
+.check-layout{display:grid;gap:18px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);cursor:pointer;user-select:none;transition:border-color .15s,background .15s}
+.step:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.step input{position:absolute;opacity:0;pointer-events:none}
+.box{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--muted);margin-top:1px;transition:.15s}
+.step.done{background:var(--acc-soft);border-color:transparent}
+.step.done .box{background:var(--acc);border-color:var(--acc);color:#fff}
+.step.done .st{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.step input:focus-visible+.box{outline:3px solid var(--acc);outline-offset:2px}
+.st{font-weight:650;font-size:16px;line-height:1.35;display:block}
+.sd{display:block;color:var(--muted);font-size:14px;margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.done-note{display:none;padding:12px 14px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;margin-bottom:10px}
+.done-note.on{display:block}
+.aside h3{display:flex;justify-content:space-between;align-items:center}
+
+/* settings */
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;margin:0}
+.kv dt{color:var(--muted);font-size:14px;align-self:center}
+.kv dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+.kv dd.wrap-dd{text-align:right;white-space:normal}
+.meter{display:grid;gap:10px;margin-top:4px}
+.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:13px;line-height:1.3}
+.mrow b{display:block;font-size:12.5px;color:var(--acc);font-variant-numeric:tabular-nums}
+.mtrack{position:relative;height:26px;border-radius:7px;background:var(--surface);border:1px solid var(--line)}
+.mfill{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--acc)}
+.mscale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-left:calc(7.5em + 10px)}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;min-height:48px;margin-bottom:12px}
+.search input{flex:1;border:0;background:none;font-size:16px;min-height:46px;outline:none}
+.search:focus-within{outline:3px solid var(--acc);outline-offset:1px}
+.keys{display:grid;gap:8px}
+.keys details{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.keys summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;cursor:pointer}
+.keys summary::-webkit-details-marker{display:none}
+.keys summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-left:auto;flex:none;transition:transform .15s}
+.keys details[open] summary::after{transform:rotate(-135deg)}
+.kk{display:flex;gap:4px;flex-wrap:wrap;flex:none;min-width:7.5em}
+kbd{display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);border-bottom-width:2px;background:var(--surface);font-weight:600;white-space:nowrap}
+.kn{font-weight:600;font-size:15px;flex:1}
+.kt{padding:0 14px 14px;color:var(--muted);font-size:14.5px;border-top:1px dashed var(--line);margin:0 14px;padding:12px 0 14px}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none}
+.cats button{flex:none;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--muted)}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* plugins */
+.plug{display:flex;flex-direction:column;gap:8px}
+.plug p{margin:0;color:var(--muted);font-size:14.5px}
+.plug .btn{align-self:flex-start;margin-top:auto}
+.tag{font-size:12px;font-weight:700;color:var(--muted);text-transform:none}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.path span{padding:6px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-weight:600;font-size:14px}
+.path i{color:var(--muted);font-style:normal}
+ol.howto{margin:8px 0 0;padding-left:1.3em;color:var(--muted);font-size:14.5px}
+ol.howto li+li{margin-top:4px}
+
+/* memo */
+label.f{display:block;font-weight:650;font-size:14px;margin-bottom:6px}
+label.f small{font-weight:500;color:var(--muted)}
+.inp,textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:11px 12px;font-size:16px;min-height:46px}
+textarea{resize:vertical;min-height:92px;line-height:1.5}
+.inp:focus,textarea:focus{outline:3px solid var(--acc);outline-offset:0;border-color:transparent}
+.saved{font-size:13px;color:var(--muted);min-height:1.4em}
+.danger-zone{border-color:color-mix(in srgb,var(--warn) 35%,var(--line))}
+
+/* dialogs */
+dialog{border:0;border-radius:18px;padding:0;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{padding:20px;display:grid;gap:14px}
+.dlg h3{margin:0;font-size:19px}
+.dlg p{margin:0;color:var(--muted)}
+.dlg .btns{justify-content:flex-end}
+.plist{display:grid;gap:8px;max-height:46dvh;overflow-y:auto;padding:2px}
+.prow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.prow.cur{border-color:var(--acc);background:var(--acc-soft)}
+.psel{flex:1;border:0;background:none;text-align:left;min-height:48px;padding:4px 0;display:grid;gap:4px}
+.psel b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmeta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.mini{flex:1;max-width:120px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.mini i{display:block;height:100%}
+.badge{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;color:#fff}
+.badge.A{background:#e0412e}.badge.B{background:#0b877c}
+.icon-btn{flex:none;width:44px;height:44px;border-radius:10px;border:0;background:none;color:var(--muted);display:grid;place-items:center}
+.icon-btn:hover{color:var(--warn);background:var(--surface)}
+.addp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.addp select{min-height:46px;border:1px solid var(--line);border-radius:11px;background:var(--surface);padding:0 10px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;transition:.2s;z-index:50;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ===== wide: fold unfolded / desktop ===== */
+@media (min-width:600px){ .brand span{display:inline} }
+@media (min-width:900px){
+  body{padding-bottom:0}
+  .top .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,420px);column-gap:16px;align-items:center}
+  .row1{display:contents}
+  .brand{grid-column:1;grid-row:1}
+  .proj-btn{grid-column:2;grid-row:1;max-width:460px}
+  .row2{grid-column:3;grid-row:1;padding:10px 0 0}
+  .gauge{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding:10px 0 0}
+  .gauge-top{margin:0;gap:10px}
+  .tabs{position:static;grid-column:1/-1;grid-row:3;display:flex;gap:4px;background:none;border:0;padding:8px 0 0;margin:0}
+  .tabs button{flex-direction:row;min-height:44px;padding:0 14px;font-size:14px;color:var(--head-muted);border-radius:10px 10px 0 0;gap:8px}
+  .tabs button svg{width:18px;height:18px}
+  .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+  .check-layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+  .aside{position:sticky;top:180px}
+  .toast{bottom:24px}
+  h2{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-mode="A">
+
+<header class="top">
+  <div class="wrap">
+    <div class="row1">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><span>FCP 브이로그</span></div>
+      <button class="proj-btn" id="projBtn" aria-haspopup="dialog">
+        <b id="projName">프로젝트</b><small id="projCount"></small>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="row2">
+      <div class="seg" role="group" aria-label="편집 모드">
+        <button data-m="A" aria-pressed="true">A 대사·토크형<small>걍민경 스타일</small></button>
+        <button data-m="B" aria-pressed="false">B 무대사·자막형<small>감성 브이로그</small></button>
+      </div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-top"><b id="pct">0%</b><span id="pctTxt">0 / 8 단계 완료</span></div>
+      <div class="bar" id="bar" aria-hidden="true"></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="메뉴">
+      <button role="tab" data-tab="check" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></svg>체크리스트</button>
+      <button role="tab" data-tab="settings" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></svg>세팅·단축키</button>
+      <button role="tab" data-tab="plugins" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v4M8 7h8l-1 6H9z"/><path d="M12 13v8"/></svg>플러그인</button>
+      <button role="tab" data-tab="memo" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/></svg>메모·백업</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 체크리스트 -->
+  <section class="view on" id="v-check">
+    <div class="check-layout">
+      <div>
+        <h2 id="ckTitle">대사·토크형 편집 8단계</h2>
+        <p class="lead" id="ckLead"></p>
+        <div class="done-note" id="doneNote">8단계 완료. 내보내기 전에 처음부터 한 번 쭉 재생해 보세요.</div>
+        <ol class="steps" id="steps"></ol>
+        <div class="btns" style="margin-top:14px">
+          <button class="btn danger" id="resetMode">이 모드 체크 초기화</button>
+        </div>
+      </div>
+      <aside class="aside card">
+        <h3><span>핵심 수치</span><button class="btn" id="toSettings" style="min-height:36px;padding:4px 12px;font-size:13px">전체 보기</button></h3>
+        <dl class="kv" id="quickKv"></dl>
+        <div id="quickMeter" style="margin-top:16px"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 세팅 & 단축키 -->
+  <section class="view" id="v-settings">
+    <h2 id="setTitle">세팅 가이드</h2>
+    <p class="lead">현재 모드에 맞춘 화면·줌·자막·사운드 수치입니다. 상단에서 모드를 바꾸면 카드도 바뀝니다.</p>
+    <div class="grid" id="setCards"></div>
+
+    <h2 style="margin-top:32px">파이널컷 단축키</h2>
+    <p class="lead">항목을 누르면 사용 팁이 펼쳐집니다. 맥 기준 표기 (⌘ Cmd · ⌥ Opt · ⌃ Ctrl · ⇧ Shift).</p>
+    <label class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="keyQ" type="search" placeholder="검색: cmd+b, 마커, 길이, 키프레임…" autocomplete="off" aria-label="단축키 검색">
+    </label>
+    <div class="cats" id="keyCats"></div>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <!-- 플러그인 -->
+  <section class="view" id="v-plugins">
+    <h2>무료 플러그인 & 툴</h2>
+    <p class="lead">링크는 새 창으로 열립니다. 무료 배포 여부와 가격은 시점에 따라 바뀔 수 있으니 받기 전에 확인하세요.</p>
+    <div class="grid" id="plugCards"></div>
+    <div class="card" style="margin-top:14px">
+      <h3>맥 수동 설치 경로</h3>
+      <p class="muted small" style="margin:0">.moti 템플릿 폴더를 받았다면 아래 위치에 종류별로 넣습니다.</p>
+      <div class="path"><span>Finder</span><i>→</i><span>동영상 (Movies)</span><i>→</i><span>Motion Templates</span><i>→</i><span>Titles</span><span>Transitions</span><span>Effects</span></div>
+      <ol class="howto">
+        <li>Finder에서 <kbd>⇧ ⌘ H</kbd>로 홈 폴더를 열고 <b>동영상(Movies)</b>으로 들어갑니다.</li>
+        <li><b>Motion Templates</b> 폴더가 없으면 새로 만들고, 그 안에 <b>Titles · Transitions · Effects · Generators</b> 폴더를 영문 이름 그대로 만듭니다.</li>
+        <li>자막 템플릿은 Titles, 전환은 Transitions, 조정 레이어처럼 효과 계열은 Effects(제품 설명에 Titles라고 되어 있으면 Titles)에 넣습니다.</li>
+        <li>파이널컷을 완전히 종료(<kbd>⌘ Q</kbd>)했다가 다시 열면 브라우저에 나타납니다.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 메모 & 백업 -->
+  <section class="view" id="v-memo">
+    <h2>프로젝트 메모</h2>
+    <p class="lead">입력하는 즉시 이 기기에 자동 저장됩니다.</p>
+    <div class="grid">
+      <div class="card stack">
+        <div><label class="f" for="mName">프로젝트 이름</label><input class="inp" id="mName" maxlength="60"></div>
+        <div><label class="f" for="mLut">LUT 이름 <small>· 색감 프리셋, 색온도 값</small></label><textarea id="mLut" placeholder="예) mLUT Warm 03 · 강도 60% / 색온도 +8"></textarea></div>
+        <div><label class="f" for="mBgm">BGM 후보 <small>· 곡명, BPM, 출처</small></label><textarea id="mBgm" placeholder="예) 인트로: Lofi Morning (92 BPM)"></textarea></div>
+      </div>
+      <div class="card stack">
+        <div><label class="f" for="mChap">챕터 아이디어 <small>· #1, #2, 쿠키 영상</small></label><textarea id="mChap" style="min-height:120px" placeholder="예) #1 영월 가는 길 / #2 숙소 / 쿠키: NG 컷"></textarea></div>
+        <div><label class="f" for="mNote">자유 메모</label><textarea id="mNote" style="min-height:120px"></textarea></div>
+        <div class="saved" id="saved" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:32px">데이터 백업</h2>
+    <p class="lead">모든 프로젝트·체크 상태·메모를 JSON 파일로 저장하거나 불러옵니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 내보내 두세요.</p>
+    <div class="grid">
+      <div class="card stack">
+        <h3>내보내기 / 불러오기</h3>
+        <div class="btns">
+          <button class="btn pri" id="exportBtn">JSON 내보내기</button>
+          <button class="btn" id="copyBtn">JSON 복사</button>
+          <button class="btn" id="importBtn">JSON 불러오기</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="muted small" style="margin:0" id="lastBackup"></p>
+      </div>
+      <div class="card stack" id="installCard">
+        <h3>홈 화면에 앱으로 추가</h3>
+        <p class="muted small" style="margin:0" id="installTxt">아이폰 Safari: 공유 버튼 → <b>홈 화면에 추가</b>. 갤럭시 Chrome/삼성 인터넷: 메뉴 → <b>홈 화면에 추가</b>(앱 설치). 맥 Chrome: 주소창 오른쪽 설치 아이콘, Safari: 파일 → <b>Dock에 추가</b>.</p>
+        <div class="btns"><button class="btn pri" id="installBtn" hidden>앱 설치</button></div>
+      </div>
+      <div class="card stack danger-zone">
+        <h3>초기화</h3>
+        <p class="muted small" style="margin:0">모든 프로젝트와 메모가 삭제되고 되돌릴 수 없습니다. 먼저 JSON 내보내기를 권장합니다.</p>
+        <div class="btns"><button class="btn danger" id="resetAll">전체 데이터 초기화</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 프로젝트 관리 -->
+<dialog id="projDlg" aria-labelledby="projDlgT">
+  <div class="dlg">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="projDlgT">프로젝트</h3>
+      <button class="icon-btn" data-close aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="plist" id="plist"></div>
+    <form class="addp" id="addForm">
+      <input class="inp" id="newName" placeholder="새 프로젝트 이름" maxlength="60" aria-label="새 프로젝트 이름">
+      <select id="newMode" aria-label="모드"><option value="A">A 토크형</option><option value="B">B 자막형</option></select>
+      <button class="btn pri" style="grid-column:1/-1">프로젝트 추가</button>
+    </form>
+  </div>
+</dialog>
+
+<!-- 확인 대화상자 -->
+<dialog id="askDlg" aria-labelledby="askT">
+  <form class="dlg" method="dialog" id="askForm">
+    <h3 id="askT"></h3>
+    <p id="askB"></p>
+    <div id="askTypeWrap" hidden>
+      <label class="f" for="askType" id="askTypeL"></label>
+      <input class="inp" id="askType" autocomplete="off">
+    </div>
+    <div class="btns" id="askBtns"></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ================= 데이터 ================= */
+const MODES = {
+  A: {
+    name: '대사·토크형', sub: '걍민경 스타일',
+    lead: '말이 이끄는 영상. 빈틈 없는 템포, 클로즈업 변주, 이중 자막과 효과음으로 리듬을 만듭니다.',
+    steps: [
+      ['오디오 빈틈 컷 & 3~5초 템포 맞추기', '말 사이 정적을 잘라 내고, 한 컷이 3~5초 안에서 넘어가도록 호흡을 맞춥니다.', ['3~5초', 'Cmd+B', 'Opt+[ / ]']],
+      ['BGM 비트 마커 찍고 컷 맞추기', 'BGM을 재생하면서 비트마다 M으로 마커를 찍고, 인트로·전환 구간의 컷을 마커에 스냅시켜 리듬감을 줍니다.', ['M', 'N 스냅']],
+      ['1인 촬영 클로즈업 변주', '같은 앵글이 길어지면 Scale 115~125%로 키우고 Position Y로 헤드룸을 맞춘 뒤, 다른 클립에 Opt+Cmd+V로 붙여 넣습니다.', ['Scale 115~125%', 'Position Y', 'Opt+Cmd+V']],
+      ['키프레임 줌 인/아웃 포인트 주기', '슬로우 줌은 클립 전체에 100→108%, 패스트 줌은 강조 순간에만 0.3초 동안 100→120%.', ['슬로우 100→108%', '패스트 0.3s 100→120%']],
+      ['대사 + 속마음 이중 자막 & 폰트 조합', '대사는 고딕, 속마음은 명조로 구분하고, 강조 단어만 크기·색상·사선으로 변주합니다.', ['고딕 + 명조', '강조 단어 변주']],
+      ['자막 팝업 모션 + 효과음(SFX) 깔기', '자막 등장에 Scale 90→105→100% 팝업을 주고, 효과음은 말소리보다 작게 깝니다.', ['90→105→100%', 'SFX -12~-18 dB']],
+      ['트랜지션 절제 & 챕터 인서트', 'Cmd+T 교차 디졸브는 0.2~0.4초로 짧게. #1·#2 챕터 카드, 흑백 인서트, 쿠키 영상으로 구성을 나눕니다.', ['Cmd+T', '0.2~0.4s', '#1 · #2']],
+      ['따뜻한 색감 통일 & 오디오 밸런싱', 'Adjustment Layer를 맨 위에 올려 색온도를 통일하고, 말소리가 BGM보다 확실히 크게 들리도록 맞춥니다.', ['Adjustment Layer', '말소리 > BGM']]
+    ],
+    groups: [
+      ['화면 · 줌', [['컷 템포', '3~5초'], ['클로즈업 Scale', '115~125%'], ['헤드룸', 'Position Y로 조정'], ['슬로우 줌', '100→108%'], ['패스트 줌', '0.3s · 100→120%'], ['교차 디졸브', '0.2~0.4s']]],
+      ['자막', [['Drop Shadow Blur', '4~6'], ['Drop Shadow 불투명도', '60%'], ['팝업 모션 Scale', '90→105→100%'], ['구성', '대사 + 속마음 이중 자막'], ['강조', '크기 · 색상 · 사선']]],
+      ['폰트 (무료)', [['대사', '프리텐다드 · 에스코어드림 · 부크크고딕'], ['속마음', '부크크명조']]],
+      ['오디오', [['효과음 SFX', '-12 ~ -18 dB'], ['우선순위', '말소리 > BGM'], ['SFX 기준', '말소리보다 작게']]]
+    ],
+    quick: [['클로즈업', '115~125%'], ['슬로우 줌', '100→108%'], ['패스트 줌', '0.3s 100→120%'], ['디졸브', '0.2~0.4s'], ['자막 팝업', '90→105→100%'], ['그림자', 'Blur 4~6 · 60%']],
+    meter: [['효과음 SFX', -18, -12]],
+    meterNote: '말소리를 기준으로 BGM과 효과음을 그 아래에 둡니다.'
+  },
+  B: {
+    name: '무대사·자막형', sub: '감성 브이로그',
+    lead: '말 없이 화면과 자막이 이끄는 영상. 동작과 비트에 맞춘 컷, 여백 있는 자막, 현장음이 중심입니다.',
+    steps: [
+      ['동작의 시작·끝 & BGM 비트로 2~4초 컷', '동작이 시작하고 끝나는 지점, BGM 비트에 맞춰 2~4초로 자릅니다. 여운을 남길 컷만 4~5초.', ['2~4초', '여운 4~5초']],
+      ['풀샷 ↔ 손·소품 클로즈업 교차 배치', '풀샷 다음엔 손이나 소품 클로즈업을 붙여 시선을 바꿔 줍니다.', ['Scale 115~130%']],
+      ['정적 고정 샷에 미세 슬로우 줌', '음식·풍경처럼 움직임 없는 샷에 슬로우 줌을 걸어 화면이 멈춰 보이지 않게 합니다.', ['100→106%']],
+      ['하단 중앙 내레이션 자막', '부크크명조로 15자 내외 한 줄, 0.15초 페이드 인/아웃.', ['부크크명조', '15자 내외 1줄', '페이드 0.15s']],
+      ['사물 옆 속마음·정보 자막', '프리텐다드 고딕으로 사물 옆에 배치하고 팝업 모션을 줍니다.', ['프리텐다드', '90→105→100%']],
+      ['자막 타이밍 맞추기', '컷이 바뀐 뒤 0.2초 후에 자막이 등장하고 1.5~3초 유지되게 합니다.', ['등장 +0.2s', '유지 1.5~3s']],
+      ['현장음 ASMR 살리고 BGM 깔기', '현장음을 주인공으로 살리고, BGM은 그보다 아래에 깝니다.', ['ASMR -8~-12 dB', 'BGM -14~-18 dB']],
+      ['포인트 SFX & 색감 통일', '포인트 속마음 자막에만 효과음을 얹고, Adjustment Layer로 색감을 통일합니다.', ['SFX -18~-22 dB', 'Adjustment Layer']]
+    ],
+    groups: [
+      ['화면 · 줌', [['기본 컷 호흡', '2~4초'], ['여운 컷', '4~5초'], ['손·소품 클로즈업', '115~130%'], ['정적 샷 슬로우 줌', '100→106%']]],
+      ['자막', [['등장 타이밍', '컷 전환 +0.2s'], ['유지 시간', '1.5~3s'], ['내레이션', '하단 중앙 · 15자 내외 1줄'], ['내레이션 페이드', '0.15s 인/아웃'], ['속마음 팝업', '90→105→100%']]],
+      ['폰트 (무료)', [['내레이션', '부크크명조'], ['속마음 · 정보', '프리텐다드 고딕']]],
+      ['오디오', [['현장음 ASMR', '-8 ~ -12 dB'], ['배경 BGM', '-14 ~ -18 dB'], ['포인트 SFX', '-18 ~ -22 dB'], ['비율', 'ASMR > BGM > SFX']]]
+    ],
+    quick: [['컷 호흡', '2~4초 (여운 4~5초)'], ['클로즈업', '115~130%'], ['슬로우 줌', '100→106%'], ['자막 등장', '+0.2s'], ['자막 유지', '1.5~3s'], ['내레이션', '15자 · 페이드 0.15s']],
+    meter: [['현장음 ASMR', -12, -8], ['배경 BGM', -18, -14], ['포인트 SFX', -22, -18]],
+    meterNote: '현장음이 가장 크고, BGM과 효과음이 차례로 아래에 깔립니다.'
+  }
+};
+
+const KEYS = [
+  ['컷', 'Cmd+B', '블레이드 (재생헤드에서 자르기)', '선택한 클립(선택이 없으면 주 스토리라인)을 재생헤드 위치에서 바로 자릅니다. 말 사이 정적의 앞뒤에서 두 번 자르고 가운데를 Delete 하면 빈틈 컷 완성.'],
+  ['컷', 'B', '블레이드 도구', '클릭하는 곳마다 잘리는 도구입니다. 컷 작업이 끝나면 A를 눌러 선택 도구로 돌아오세요. B를 누르고 있는 동안만 임시로 쓸 수도 있습니다.'],
+  ['컷', 'A', '선택 도구', '기본 화살표 도구. 다른 도구를 쓰다가 언제든 A로 복귀합니다.'],
+  ['컷', 'T', '트림 도구', '클립 가운데를 드래그하면 슬립(길이 유지, 내용만 이동), 경계를 드래그하면 롤 편집이 됩니다.'],
+  ['컷', 'Opt+[', '시작점까지 트림', '재생헤드보다 앞부분을 한 번에 잘라 냅니다. 말 시작 직전에 재생헤드를 두고 누르면 앞 정적이 사라집니다.'],
+  ['컷', 'Opt+]', '끝점까지 트림', '재생헤드보다 뒷부분을 잘라 냅니다. Opt+[ 와 짝으로 쓰면 Cmd+B보다 빠르게 정적을 정리할 수 있습니다.'],
+  ['컷', 'Ctrl+D', '길이 변경 (일괄 조절)', '클립이나 자막, 트랜지션을 여러 개 선택하고 Ctrl+D를 누른 뒤 숫자를 입력하고 Return. 숫자는 오른쪽 두 자리가 프레임이라 300은 3초 00프레임, 9는 9프레임입니다. B모드 3초 컷은 300, 30fps 영상의 디졸브 0.3초는 9를 입력하면 됩니다.'],
+  ['마커', 'M', '마커 추가', '재생 중에도 누를 수 있어서 BGM을 들으며 비트마다 M을 톡톡 찍기 좋습니다. 마커 위에서 M을 한 번 더 누르면 이름을 붙일 수 있습니다.'],
+  ['마커', 'Opt+M', '마커 추가하고 편집', '마커를 만들면서 바로 이름 입력 창을 엽니다. "#1 챕터", "쿠키" 처럼 구성 메모를 남길 때 유용합니다.'],
+  ['마커', 'Ctrl+;', '이전 마커로 이동', '찍어 둔 비트 마커 사이를 오가며 컷을 맞출 때 씁니다. 다음 마커는 Ctrl+\''],
+  ['마커', 'N', '스냅 켜기/끄기', '켜 두면 컷과 자막이 마커와 재생헤드에 자석처럼 붙습니다. 비트 맞추기에는 켜고, 미세 조정할 때는 끄세요.'],
+  ['전환', 'Cmd+T', '기본 트랜지션 추가', '선택한 편집점에 기본 트랜지션(교차 디졸브)을 넣습니다. 기본 길이는 1초라서, 넣은 뒤 Ctrl+D로 0.2~0.4초로 줄이세요. 환경설정 → 편집에서 기본 길이를 바꿀 수도 있습니다.'],
+  ['자막', 'Ctrl+T', '기본 타이틀 추가', '재생헤드 위치에 Basic Title을 연결합니다. 스타일을 한 번 잡아 둔 자막을 Opt+드래그로 복제하는 편이 더 빠를 때가 많습니다.'],
+  ['자막', 'Ctrl+Shift+T', '하단 자막(Lower Third) 추가', '기본 하단 자막을 추가합니다. B모드 하단 중앙 내레이션의 시작점으로 쓰기 좋습니다.'],
+  ['복사', 'Cmd+C', '복사', '클립, 자막, 효과를 복사합니다. 세팅을 잡은 클립을 복사해 두고 아래 붙여넣기 단축키들과 함께 씁니다.'],
+  ['복사', 'Cmd+V', '붙여넣기', '재생헤드 위치에 복사한 클립을 붙여 넣습니다(연결 클립은 위 레이어로).'],
+  ['복사', 'Opt+Cmd+V', '효과 붙여넣기', '복사한 클립의 효과와 Transform(Scale·Position), 색 보정 등 속성을 선택한 클립들에 한 번에 적용합니다. 클로즈업 115~125% 세팅을 여러 클립에 복사할 때 핵심.'],
+  ['복사', 'Shift+Cmd+V', '속성 붙여넣기 (골라서)', '붙일 속성을 체크박스로 골라 적용합니다. Scale만, 색 보정만 따로 옮기고 싶을 때 씁니다.'],
+  ['애니메이션', 'Opt+K', '키프레임 추가', '인스펙터에서 선택한 파라미터에 현재 위치 키프레임을 추가합니다. 줌은 시작점에 100%, 끝점에 108%(또는 120%)를 찍으면 됩니다.'],
+  ['애니메이션', 'Ctrl+V', '비디오 애니메이션 보기', '타임라인 클립 위에 키프레임 편집기를 펼쳐 키프레임 간격(예: 패스트 줌 0.3초)을 눈으로 확인하고 드래그로 조정합니다.'],
+  ['애니메이션', 'Cmd+R', '리타임 편집기', '클립 위에 속도 바를 띄웁니다. 슬로우·패스트 모션이나 속도 램프를 만들 때 씁니다.'],
+  ['오디오', 'Ctrl+S', '오디오 확장/축소', '영상과 오디오를 분리해서 보여 줍니다. 말소리를 다음 컷 앞까지 끌어오는 J컷·L컷을 만들 때 씁니다.'],
+  ['오디오', 'Ctrl+=', '볼륨 +1 dB', '선택한 클립의 볼륨을 1 dB 올립니다. 내리기는 Ctrl+- . 여러 SFX를 같이 선택해 한꺼번에 맞출 수 있습니다.'],
+  ['편집', 'Q', '연결 편집', '브라우저에서 고른 클립을 재생헤드 위치의 위 레이어에 붙입니다. B롤, 흑백 인서트, 효과음에.'],
+  ['편집', 'E', '끝에 추가', '선택한 클립을 스토리라인 맨 끝에 이어 붙입니다.'],
+  ['편집', 'W', '삽입', '재생헤드 위치에 끼워 넣고 뒤 클립들을 밀어냅니다.'],
+  ['편집', 'Opt+G', '컴파운드 클립 만들기', '여러 클립·자막을 하나로 묶습니다. 인트로나 챕터 카드를 묶어 두면 관리가 쉽습니다.'],
+  ['편집', 'V', '클립 켜기/끄기', '클립을 지우지 않고 비활성화합니다. 대체 컷을 비교할 때 편리합니다.'],
+  ['편집', 'Cmd+Z', '실행 취소', '되돌리기. 다시 실행은 Shift+Cmd+Z.'],
+  ['보기', 'Space', '재생 / 정지', 'J·K·L로 뒤로·정지·앞으로 재생도 가능합니다. L을 여러 번 누르면 빨리 감기.'],
+  ['보기', 'Shift+Z', '타임라인 전체 보기', '타임라인 전체를 화면에 맞춥니다. 확대/축소는 Cmd+= / Cmd+-'],
+  ['보기', 'S', '스키밍 켜기/끄기', '마우스를 올리기만 해도 미리보기가 되는 기능. 정밀 작업할 때는 끄면 편합니다.'],
+  ['보기', 'Cmd+4', '인스펙터 열기/닫기', 'Scale, Position, Drop Shadow 같은 수치를 입력하는 패널입니다.'],
+  ['보기', 'Cmd+6', '색상 인스펙터', '선택한 클립(또는 Adjustment Layer)의 색 보정 패널로 바로 이동합니다.'],
+  ['보기', 'Cmd+E', '공유 (기본 내보내기)', '기본 공유 대상으로 바로 내보냅니다. 내보내기 전에 체크리스트 8단계를 다 확인하세요.']
+];
+
+const PLUGINS = [
+  ['FCPX Full Access · 조정 레이어', '색 보정', '타이틀처럼 맨 위 레이어에 올려 두면 그 아래 모든 클립에 색 보정·효과가 한 번에 적용됩니다. 두 모드 8단계 색감 통일용.', 'https://fcpxfullaccess.com/products/free-adjustment-layer-for-final-cut-pro-x'],
+  ['FCPX Full Access · 줌 트랜지션 6종', '전환', '줌 인/아웃 전환 프리셋 6종. 인트로나 챕터 전환처럼 강조가 필요한 곳에만 한두 번 쓰는 걸 권합니다.', 'https://fcpxfullaccess.com/products/free-zoom-transition-pack-final-cut-pro-x'],
+  ['MotionVFX 무료 팩 (mTitle / mLUT / mLightDiffuse)', '타이틀 · LUT · 효과', '자막 템플릿, 색감 LUT, 빛 번짐 효과의 무료 버전. 회원가입 후 무료 상품을 받아 설치 프로그램으로 설치합니다.', 'https://www.motionvfx.com/'],
+  ['Vrew', '무음 컷 · 자동 자막', '영상을 넣으면 무음 구간을 자동으로 컷하고 음성을 자막으로 받아 줍니다. 편집 후 Final Cut Pro XML(FCPXML)로 내보내 파이널컷에서 불러오면 A모드 1단계가 크게 줄어듭니다.', 'https://vrew.voyagerx.com/ko/']
+];
+
+/* ================= 상태 ================= */
+const KEY = 'fcpVlogHelper.v1';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const newProject = (name, mode = 'A') => ({
+  id: uid(), name, mode,
+  checks: { A: Array(8).fill(false), B: Array(8).fill(false) },
+  memo: { lut: '', bgm: '', chapters: '', notes: '' },
+  created: Date.now(), updated: Date.now()
+});
+const defaults = () => {
+  const p1 = newProject('12월 영월 브이로그 #1', 'A');
+  const p2 = newProject('작업실 일상', 'B');
+  return { v: 1, cur: p1.id, tab: 'check', projects: [p1, p2], lastBackup: null };
+};
+function normProject(p) {
+  const fix = a => Array.from({ length: 8 }, (_, i) => !!(Array.isArray(a) && a[i]));
+  return {
+    id: String(p.id || uid()), name: String(p.name || '이름 없는 프로젝트').slice(0, 60),
+    mode: p.mode === 'B' ? 'B' : 'A',
+    checks: { A: fix(p.checks && p.checks.A), B: fix(p.checks && p.checks.B) },
+    memo: Object.assign({ lut: '', bgm: '', chapters: '', notes: '' },
+      Object.fromEntries(Object.entries(p.memo || {}).filter(([k]) => ['lut','bgm','chapters','notes'].includes(k)).map(([k, v]) => [k, String(v ?? '')]))),
+    created: +p.created || Date.now(), updated: +p.updated || Date.now()
+  };
+}
+function norm(s) {
+  if (!s || !Array.isArray(s.projects)) return defaults();
+  const out = { v: 1, cur: s.cur, tab: s.tab || 'check', projects: s.projects.map(normProject), lastBackup: s.lastBackup || null };
+  if (!out.projects.length) out.projects.push(newProject('새 브이로그', 'A'));
+  if (!out.projects.some(p => p.id === out.cur)) out.cur = out.projects[0].id;
+  return out;
+}
+let S;
+let storageOk = true;
+try { S = norm(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = defaults(); }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; }
+  catch (e) { if (storageOk) toast('이 브라우저에서는 저장이 안 됩니다. JSON 내보내기로 백업하세요.'); storageOk = false; }
+}
+const cur = () => S.projects.find(p => p.id === S.cur);
+const pctOf = (p, m = p.mode) => Math.round(p.checks[m].filter(Boolean).length / 8 * 100);
+
+/* ================= 유틸 ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+const SYM = { cmd: '⌘', opt: '⌥', ctrl: '⌃', shift: '⇧' };
+const keyHtml = k => k.split('+').map(part => {
+  const s = SYM[part.toLowerCase()];
+  return `<kbd>${s ? s + ' ' : ''}${esc(part)}</kbd>`;
+}).join('');
+
+/* 확인 대화상자: 버튼 값 또는 null 반환 */
+function ask({ title, body, buttons, typeText }) {
+  return new Promise(resolve => {
+    const d = $('askDlg');
+    $('askT').textContent = title;
+    $('askB').textContent = body;
+    const tw = $('askTypeWrap'), ti = $('askType');
+    tw.hidden = !typeText; ti.value = '';
+    if (typeText) $('askTypeL').textContent = `확인을 위해 "${typeText}"라고 입력하세요`;
+    $('askBtns').innerHTML = buttons.map((b, i) =>
+      `<button class="btn ${b.kind || ''}" value="${i}" ${b.needType ? 'data-need' : ''}>${esc(b.label)}</button>`).join('');
+    const gate = () => d.querySelectorAll('[data-need]').forEach(b => b.disabled = typeText && ti.value.trim() !== typeText);
+    gate(); ti.oninput = gate;
+    d.onclose = () => { const v = d.returnValue; resolve(v === '' || v == null || isNaN(+v) ? null : buttons[+v].value); d.returnValue = ''; };
+    d.showModal();
+    if (typeText) ti.focus();
+  });
+}
+
+/* ================= 렌더 ================= */
+function renderHeader() {
+  const p = cur(), m = p.mode, done = p.checks[m].filter(Boolean).length;
+  document.body.dataset.mode = m;
+  $('projName').textContent = p.name;
+  $('projCount').textContent = `${S.projects.length}개`;
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('pct').textContent = pctOf(p) + '%';
+  $('pctTxt').textContent = `${MODES[m].name} · ${done} / 8 단계 완료`;
+  $('bar').innerHTML = p.checks[m].map(c => `<i class="${c ? 'on' : ''}"></i>`).join('');
+  document.title = `${p.name} · FCP 브이로그`;
+}
+function meterHtml(M) {
+  return `<div class="meter">${M.meter.map(([l, lo, hi]) => {
+    const left = (lo + 30) / 30 * 100, w = (hi - lo) / 30 * 100;
+    return `<div class="mrow"><span>${esc(l)}<b>${hi} ~ ${lo} dB</b></span><div class="mtrack" role="img" aria-label="${esc(l)} ${hi}에서 ${lo} dB"><div class="mfill" style="left:${left}%;width:${w}%"></div></div></div>`;
+  }).join('')}<div class="mscale"><span>-30 dB</span><span>-20</span><span>-10</span><span>0</span></div></div>
+  <p class="muted small" style="margin:8px 0 0">${esc(M.meterNote)}</p>`;
+}
+function renderChecklist() {
+  const p = cur(), M = MODES[p.mode], checks = p.checks[p.mode];
+  $('ckTitle').textContent = `${M.name} 편집 8단계`;
+  $('ckLead').textContent = M.lead;
+  $('doneNote').classList.toggle('on', checks.every(Boolean));
+  $('steps').innerHTML = M.steps.map(([t, d, chips], i) => `
+    <li><label class="step ${checks[i] ? 'done' : ''}">
+      <input type="checkbox" data-i="${i}" ${checks[i] ? 'checked' : ''}>
+      <span class="box">${checks[i] ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path d="m5 12 5 5 9-10"/></svg>' : i + 1}</span>
+      <span><span class="st">${esc(t)}</span><span class="sd">${esc(d)}</span>
+      <span class="chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</span></span>
+    </label></li>`).join('');
+  $('quickKv').innerHTML = M.quick.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('quickMeter').innerHTML = meterHtml(M);
+}
+function renderSettings() {
+  const M = MODES[cur().mode];
+  $('setTitle').textContent = `${M.name} 세팅 가이드`;
+  $('setCards').innerHTML = M.groups.map(([g, rows]) => `
+    <div class="card"><h3>${esc(g)}</h3><dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="wrap-dd">${esc(v)}</dd>`).join('')}</dl>
+    ${g === '오디오' ? `<div style="margin-top:16px">${meterHtml(M)}</div>` : ''}</div>`).join('');
+}
+let keyCat = '전체';
+function renderKeys() {
+  const cats = ['전체', ...new Set(KEYS.map(k => k[0]))];
+  $('keyCats').innerHTML = cats.map(c => `<button data-cat="${esc(c)}" aria-pressed="${c === keyCat}">${esc(c)}</button>`).join('');
+  const q = $('keyQ').value.trim().toLowerCase().replace(/\s+/g, '');
+  const alias = s => s.toLowerCase().replace(/\s+/g, '')
+    .replace(/command|⌘/g, 'cmd').replace(/option|alt|⌥/g, 'opt').replace(/control|⌃/g, 'ctrl').replace(/⇧/g, 'shift');
+  const qq = alias(q);
+  const list = KEYS.filter(([c, k, n, t]) =>
+    (keyCat === '전체' || c === keyCat) &&
+    (!qq || alias(k).includes(qq) || alias(n).includes(qq) || alias(t).includes(qq) || c.includes(q)));
+  $('keys').innerHTML = list.length ? list.map(([c, k, n, t]) => `
+    <details><summary><span class="kk">${keyHtml(k)}</span><span class="kn">${esc(n)}</span></summary>
+    <div class="kt"><span class="tag">${esc(c)}</span> · ${esc(t)}</div></details>`).join('')
+    : `<div class="empty">"${esc($('keyQ').value)}"에 맞는 단축키가 없어요.</div>`;
+}
+function renderPlugins() {
+  $('plugCards').innerHTML = PLUGINS.map(([n, tag, d, url]) => `
+    <div class="card plug"><span class="tag">${esc(tag)}</span><h3 style="margin:0">${esc(n)}</h3><p>${esc(d)}</p>
+    <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">사이트 열기
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+    <span class="muted small" style="overflow-wrap:anywhere">${esc(url.replace(/^https?:\/\//, ''))}</span></div>`).join('');
+}
+const MEMO = { mLut: 'lut', mBgm: 'bgm', mChap: 'chapters', mNote: 'notes' };
+function renderMemo() {
+  const p = cur();
+  $('mName').value = p.name;
+  for (const [id, k] of Object.entries(MEMO)) $(id).value = p.memo[k];
+  $('saved').textContent = `마지막 수정: ${new Date(p.updated).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}`;
+  $('lastBackup').textContent = S.lastBackup ? `마지막 내보내기: ${new Date(S.lastBackup).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}` : '아직 내보낸 적이 없습니다.';
+}
+function renderProjects() {
+  $('plist').innerHTML = S.projects.map(p => {
+    const pc = pctOf(p);
+    return `<div class="prow ${p.id === S.cur ? 'cur' : ''}">
+      <button class="psel" data-sel="${esc(p.id)}"><b>${esc(p.name)}</b>
+        <span class="pmeta"><span class="badge ${p.mode}">${p.mode}</span><span class="mini"><i style="width:${pc}%;background:${p.mode === 'A' ? '#e0412e' : '#0b877c'}"></i></span>${pc}%
+        <span>· A ${pctOf(p, 'A')}% / B ${pctOf(p, 'B')}%</span></span></button>
+      <button class="icon-btn" data-del="${esc(p.id)}" aria-label="${esc(p.name)} 삭제">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </div>`;
+  }).join('');
+}
+function renderAll() { renderHeader(); renderChecklist(); renderSettings(); renderKeys(); renderMemo(); }
+
+/* ================= 탭 ================= */
+const TABS = ['check', 'settings', 'plugins', 'memo'];
+function showTab(t, push = true) {
+  if (!TABS.includes(t)) t = 'check';
+  S.tab = t; save();
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
+  if (push && location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  window.scrollTo({ top: 0 });
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+addEventListener('hashchange', () => showTab(location.hash.slice(1), false));
+$('toSettings').onclick = () => showTab('settings');
+
+/* ================= 이벤트 ================= */
+document.querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  const p = cur(); if (p.mode === b.dataset.m) return;
+  p.mode = b.dataset.m; p.updated = Date.now(); save(); renderAll();
+  toast(`${MODES[p.mode].name} 모드`);
+});
+$('steps').addEventListener('change', e => {
+  const i = +e.target.dataset.i; if (isNaN(i)) return;
+  const p = cur(); p.checks[p.mode][i] = e.target.checked; p.updated = Date.now(); save();
+  renderHeader(); renderChecklist();
+  const box = $('steps').querySelectorAll('input')[i]; box && box.focus({ preventScroll: true });
+  if (p.checks[p.mode].every(Boolean)) toast('8단계 모두 완료!');
+});
+$('resetMode').onclick = async () => {
+  const p = cur();
+  const ok = await ask({ title: '체크 초기화', body: `"${p.name}"의 ${MODES[p.mode].name} 체크 8개를 모두 해제합니다. 메모는 그대로 남습니다.`,
+    buttons: [{ label: '취소', value: false }, { label: '초기화', value: true, kind: 'danger fill' }] });
+  if (!ok) return;
+  p.checks[p.mode] = Array(8).fill(false); p.updated = Date.now(); save(); renderAll(); toast('체크를 초기화했습니다');
+};
+
+/* 프로젝트 */
+$('projBtn').onclick = () => { renderProjects(); $('projDlg').showModal(); };
+$('projDlg').addEventListener('click', async e => {
+  if (e.target === $('projDlg') || e.target.closest('[data-close]')) return $('projDlg').close();
+  const sel = e.target.closest('[data-sel]'), del = e.target.closest('[data-del]');
+  if (sel) { S.cur = sel.dataset.sel; save(); renderAll(); $('projDlg').close(); toast(`"${cur().name}" 선택`); }
+  if (del) {
+    const p = S.projects.find(x => x.id === del.dataset.del);
+    $('projDlg').close();
+    const ok = await ask({ title: '프로젝트 삭제', body: `"${p.name}"의 체크 상태와 메모가 모두 삭제됩니다. 되돌릴 수 없습니다.`,
+      buttons: [{ label: '취소', value: false }, { label: '삭제', value: true, kind: 'danger fill' }] });
+    if (ok) {
+      S.projects = S.projects.filter(x => x.id !== p.id);
+      if (!S.projects.length) S.projects.push(newProject('새 브이로그', 'A'));
+      if (S.cur === p.id) S.cur = S.projects[0].id;
+      save(); renderAll(); toast('삭제했습니다');
+    }
+    renderProjects(); $('projDlg').showModal();
+  }
+});
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('newName').value.trim() || `새 브이로그 ${S.projects.length + 1}`;
+  const p = newProject(name, $('newMode').value);
+  S.projects.unshift(p); S.cur = p.id; save();
+  $('newName').value = ''; renderAll(); $('projDlg').close(); showTab('check'); toast(`"${name}" 추가`);
+};
+
+/* 메모 자동 저장 */
+let memoT;
+function memoSaved() { clearTimeout(memoT); $('saved').textContent = '저장 중…'; memoT = setTimeout(() => { save(); $('saved').textContent = '저장됨 ✓'; }, 350); }
+for (const [id, k] of Object.entries(MEMO)) $(id).addEventListener('input', e => { const p = cur(); p.memo[k] = e.target.value; p.updated = Date.now(); memoSaved(); });
+$('mName').addEventListener('input', e => { const p = cur(); p.name = e.target.value.slice(0, 60) || '이름 없는 프로젝트'; p.updated = Date.now(); renderHeader(); memoSaved(); });
+$('mName').addEventListener('blur', e => { if (!e.target.value.trim()) e.target.value = cur().name; });
+
+/* 단축키 검색 */
+$('keyQ').addEventListener('input', renderKeys);
+$('keyCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { keyCat = b.dataset.cat; renderKeys(); } });
+
+/* 백업 */
+const payload = () => JSON.stringify({ app: 'fcp-vlog-helper', exportedAt: new Date().toISOString(), data: { v: 1, cur: S.cur, projects: S.projects } }, null, 2);
+function stamp() { S.lastBackup = Date.now(); save(); renderMemo(); }
+$('exportBtn').onclick = async () => {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `fcp-vlog-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  const blob = new Blob([payload()], { type: 'application/json' });
+  if (window.claude && window.claude.use) {  // claude.ai 미리보기 화면용
+    try { const dl = await window.claude.use('downloads'); if (dl) { await dl.save({ filename: name, data: payload() }); stamp(); toast('백업 파일을 저장했습니다'); return; } }
+    catch (e) { toast('저장이 취소되었거나 막혔어요. JSON 복사를 이용하세요.'); return; }
+  }
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name }); stamp(); toast('백업 파일을 공유했습니다'); return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    stamp(); toast('백업 파일을 저장했습니다');
+  } catch (e) { toast('파일 저장이 막혀 있어요. JSON 복사를 이용하세요.'); }
+};
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(payload()); stamp(); toast('JSON을 클립보드에 복사했습니다'); }
+  catch (e) { toast('복사가 막혀 있어요. JSON 내보내기를 이용하세요.'); }
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let incoming;
+  try {
+    const j = JSON.parse(await f.text());
+    const data = j && j.data ? j.data : j;
+    if (!data || !Array.isArray(data.projects) || !data.projects.length) throw 0;
+    incoming = norm(data);
+  } catch (_) { toast('이 앱의 백업 JSON 파일이 아닙니다'); return; }
+  const n = incoming.projects.length;
+  const how = await ask({ title: '백업 불러오기', body: `파일에 프로젝트 ${n}개가 있습니다. 지금 있는 프로젝트 ${S.projects.length}개와 합칠까요, 아니면 전부 바꿀까요?`,
+    buttons: [{ label: '취소', value: null }, { label: '덮어쓰기', value: 'replace', kind: 'danger' }, { label: '합치기', value: 'merge', kind: 'pri' }] });
+  if (!how) return;
+  if (how === 'replace') { S.projects = incoming.projects; S.cur = incoming.cur; }
+  else {
+    const ids = new Set(S.projects.map(p => p.id));
+    incoming.projects.forEach(p => { if (ids.has(p.id)) { const old = S.projects.findIndex(x => x.id === p.id); if (p.updated >= S.projects[old].updated) S.projects[old] = p; } else S.projects.push(p); });
+  }
+  save(); renderAll(); toast(how === 'replace' ? `프로젝트 ${n}개로 교체했습니다` : `프로젝트 ${n}개를 합쳤습니다`);
+};
+$('resetAll').onclick = async () => {
+  const ok = await ask({ title: '전체 데이터 초기화', body: `프로젝트 ${S.projects.length}개와 모든 체크·메모가 이 기기에서 삭제됩니다. 되돌릴 수 없습니다.`,
+    typeText: '초기화', buttons: [{ label: '취소', value: false }, { label: '모두 삭제', value: true, kind: 'danger fill', needType: true }] });
+  if (!ok) return;
+  S = defaults(); save(); renderAll(); showTab('check'); toast('초기화했습니다');
+};
+
+/* 설치 */
+let deferred;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('installBtn').hidden = false; });
+$('installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('installBtn').hidden = true; };
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+  $('installTxt').textContent = '앱으로 실행 중입니다. 데이터는 이 기기에만 저장되니 주기적으로 JSON 내보내기를 해 두세요.';
+}
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+addEventListener('storage', e => { if (e.key === KEY) { try { S = norm(JSON.parse(e.newValue)); renderAll(); } catch (_) {} } });
+
+/* 시작 */
+renderPlugins(); renderAll();
+showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : S.tab, false);
+}
+</script>
+</body>
+</html>
